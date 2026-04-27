@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTS - Inspección Vehicular</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        
+        .toggle-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .toggle-card.active {
+            background-color: #0ea5e9;
+            color: white;
+            border-color: #0ea5e9;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(14 165 233 / 0.2);
+        }
+        
+        .check-card {
+            transition: all 0.2s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .check-card.active {
+            background-color: #f0f9ff;
+            border-color: #0ea5e9;
+        }
+        .check-card.active i { color: #0ea5e9; }
+
+        .section-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        .photo-preview {
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .tab-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 min-h-screen">
+    <header class="bg-white border-b border-zinc-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-sky-700 rounded-2xl flex items-center justify-center text-white text-2xl">🛰️ </div>
+                <div>
+                    <span class="text-2xl font-bold text-zinc-900">GTS</span>
+                    <span class="text-zinc-500 text-sm ml-1">Inspección vehicular</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Sidebar -->
+            <div class="lg:col-span-4 xl:col-span-3">
+                <div class="section-card p-6 sticky top-24">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-zinc-800">Registros</h2>
+                        <button onclick="nuevoRegistro()" 
+                                class="bg-sky-600 hover:bg-sky-700 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-2 transition">
+                            <i class="fas fa-plus"></i> Nuevo
+                        </button>
+                    </div>
+                    <div id="registro-list" class="space-y-3 max-h-[calc(100vh-220px)] overflow-y-auto pr-2"></div>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <div class="lg:col-span-8 xl:col-span-9">
+                <div class="section-card overflow-hidden">
+                    
+                    <!-- Tabs con wrap -->
+                    <div class="tab-container bg-zinc-50 border-b border-zinc-200 p-2">
+                        <button onclick="cambiarTab(0)" class="tab-button active flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="0">Generales</button>
+                        <button onclick="cambiarTab(1)" class="tab-button flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="1">Exteriores</button>
+                        <button onclick="cambiarTab(2)" class="tab-button flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="2">Interiores</button>
+                        <button onclick="cambiarTab(3)" class="tab-button flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="3">Equipamiento</button>
+                        <button onclick="cambiarTab(4)" class="tab-button flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="4">Fotos</button>
+                        <button onclick="cambiarTab(5)" class="tab-button flex-1 min-w-[100px] px-6 py-4 text-sm font-semibold rounded-xl" data-tab="5">Recepción</button>
+                    </div>
+
+                    <div class="p-8">
+                        <form id="inspeccion-form">
+                            
+                            <!-- TAB 0: Generales -->
+                            <div id="tab-0" class="tab-content">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-1.5">CLIENTE</label>
+                                        <input type="text" id="cliente" placeholder="DHL, ESTAFETA"  class="w-full bg-zinc-100 border border-zinc-300 rounded-2xl px-5 py-3">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-1.5">PLACA</label>
+                                        <input type="text" id="placas" placeholder="ABC-1234" class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-1.5">MODELO</label>
+                                        <input type="text" id="modelo" placeholder="Sprinter 2024" class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-1.5">VIN</label>
+                                        <input type="text" id="vin" placeholder="WDB12345678901234" class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                    </div>
+                                </div>
+                                <div class="mt-6">
+                                    <label class="block text-xs font-medium text-zinc-500 mb-1.5">FECHA</label>
+                                    <input type="date" id="fecha" class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                </div>
+
+                                <div class="mt-8">
+                                    <label class="block text-xs font-medium text-zinc-500 mb-3">NIVEL DE COMBUSTIBLE</label>
+                                    <div class="grid grid-cols-4 gap-3" id="nivel-combustible"></div>
+                                </div>
+
+                                <div class="mt-8">
+                                    <label class="block text-xs font-medium text-zinc-500 mb-3">IATA</label>
+                                    <div class="flex gap-3">
+                                        <button type="button" onclick="toggleIATA(true)" id="iata-si" class="flex-1 py-4 rounded-2xl border-2 font-medium text-sm">SÍ</button>
+                                        <button type="button" onclick="toggleIATA(false)" id="iata-no" class="flex-1 py-4 rounded-2xl border-2 font-medium text-sm active">NO</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 1: Exteriores -->
+                            <div id="tab-1" class="tab-content hidden">
+                                <h3 class="text-lg font-semibold mb-6">Exteriores</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="exteriores-grid"></div>
+                            </div>
+
+                            <!-- TAB 2: Interiores -->
+                            <div id="tab-2" class="tab-content hidden">
+                                <h3 class="text-lg font-semibold mb-6">Interiores</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="interiores-grid"></div>
+                                <div class="mt-10">
+                                    <label class="block text-xs font-medium text-zinc-500 mb-3">SENSOR DE CABINA</label>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="sensor-cabina"></div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 3: Equipamiento -->
+                            <div id="tab-3" class="tab-content hidden">
+                                <h3 class="text-lg font-semibold mb-6">Equipamiento</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="equipamiento-grid"></div>
+
+                                <h3 class="text-lg font-semibold mt-12 mb-6">Dispositivos</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="dispositivos-grid"></div>
+                            </div>
+
+                            <!-- TAB 4: Fotos -->
+                            <div id="tab-4" class="tab-content hidden">
+                                <h3 class="text-lg font-semibold mb-6">Fotografías</h3>
+                                <input type="file" id="foto-input" multiple accept="image/*" class="hidden" onchange="previewFotos(event)">
+                                <div onclick="document.getElementById('foto-input').click()" 
+                                     class="border-2 border-dashed border-zinc-300 hover:border-sky-400 rounded-3xl p-12 text-center cursor-pointer transition">
+                                    <i class="fas fa-camera text-6xl text-zinc-300 mb-4"></i>
+                                    <p class="font-semibold text-zinc-600">Agregar fotografías</p>
+                                    <p class="text-sm text-zinc-500 mt-1">Haz clic o arrastra imágenes</p>
+                                </div>
+                                <div id="photo-preview-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-8"></div>
+                            </div>
+
+                            <!-- TAB 5: Recepción -->
+                            <div id="tab-5" class="tab-content hidden">
+                                <h3 class="text-lg font-semibold mb-6">Recepción</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-2">Recibe</label>
+                                        <input type="text" id="recibe-nombre" placeholder="Nombre de quien recibe" 
+                                               class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-500 mb-2">Entrega</label>
+                                        <input type="text" id="entrega-nombre" placeholder="Nombre de quien entrega" 
+                                               class="w-full border border-zinc-300 focus:border-sky-500 rounded-2xl px-5 py-3 outline-none">
+                                    </div>
+                                </div>
+                                <div class="mt-8">
+                                    <label class="block text-xs font-medium text-zinc-500 mb-2">Firma</label>
+                                    <div id="firma-area" 
+                                         class="border-2 border-dashed border-zinc-300 rounded-3xl h-52 flex items-center justify-center text-zinc-400 cursor-pointer hover:border-zinc-400 transition"
+                                         onclick="alert('Funcionalidad de firma digital pendiente')">
+                                        <div class="text-center">
+                                            <i class="fas fa-signature text-5xl mb-3"></i>
+                                            <p class="font-medium">Toca para firmar</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="border-t border-zinc-200 bg-zinc-50 px-8 py-6 flex flex-wrap gap-4">
+                        <button onclick="guardarRegistro()" class="flex-1 md:flex-none bg-sky-600 hover:bg-sky-700 text-white px-10 py-4 rounded-2xl font-semibold flex items-center justify-center gap-3">
+                            <i class="fas fa-save"></i> Guardar Registro
+                        </button>
+                        <button onclick="borrarRegistroActual()" class="flex-1 md:flex-none bg-white border border-red-500 text-red-600 hover:bg-red-50 px-8 py-4 rounded-2xl font-semibold">
+                            <i class="fas fa-trash"></i> Borrar
+                        </button>
+                        <button onclick="limpiarFormulario()" class="flex-1 md:flex-none bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 px-8 py-4 rounded-2xl font-semibold">
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4">
+            <h3 class="text-xl font-semibold mb-2">¿Eliminar registro?</h3>
+            <p class="text-zinc-600 mb-8">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-4">
+                <button onclick="cerrarModal()" class="flex-1 py-4 border border-zinc-300 rounded-2xl font-medium">Cancelar</button>
+                <button onclick="confirmarBorrado()" class="flex-1 py-4 bg-red-600 text-white rounded-2xl font-medium">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let registros = JSON.parse(localStorage.getItem('dhl_inspecciones_v4')) || [];
+        let registroActualId = null;
+        let fotosActuales = [];
+
+        const opcionesCombustible = ["LLENO", "MEDIO", "RESERVA", "VACIO"];
+        const opcionesSensor = ["POSITIVO", "NEGATIVO", "UNICOM", "AGENCIA"];
+
+        const exterioresItems = [{id:"luces",label:"Luces"},{id:"espejosLaterales",label:"Espejos Laterales"},{id:"limpiadores",label:"Limpiadores"},{id:"taponGasolina",label:"Tapón Gasolina"},{id:"faros",label:"Faros"},{id:"manijas",label:"Manijas"}];
+        const interioresItems = [{id:"retrovisor",label:"Retrovisor"},{id:"radio",label:"Radio"},{id:"cinturonSeguridad",label:"Cinturón Seguridad"},{id:"asientos",label:"Asientos"},{id:"molduras",label:"Molduras"},{id:"guantera",label:"Guantera"},{id:"vestiduras",label:"Vestiduras"},{id:"tablero",label:"Tablero"},{id:"palancaVelocidad",label:"Palanca Velocidad"},{id:"velocimetro",label:"Velocímetro"},{id:"encendedor",label:"Encendedor"},{id:"manijas",label:"Manijas"},{id:"seguros",label:"Seguros"},{id:"bateriaPrincipal",label:"Batería Principal"},{id:"bornesPrincipales",label:"Bornes Principales"}];
+        const equipamientoItems = [{id:"charolas",label:"Charolas"},{id:"mamparas",label:"Mamparas"},{id:"pisoYCielo",label:"Piso y Cielo"}];
+        const dispositivosItems = [{id:"camarasCarga",label:"Cámaras Carga"},{id:"gpsMdvr",label:"GPS MDVR"},{id:"camarasDmsAdas",label:"Cámaras DMS/ADAS"},{id:"microfonoBocina",label:"Micrófono + Bocina"},{id:"botonPanico",label:"Botón Pánico"},{id:"botonAsistencia",label:"Botón Asistencia"}];
+
+        function renderToggleGroup(containerId, options, defaultValue = null) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            options.forEach(opt => {
+                const div = document.createElement('button');
+                div.type = "button";
+                div.className = `toggle-card px-5 py-4 rounded-2xl border-2 text-sm font-medium text-center ${defaultValue === opt ? 'active' : 'border-zinc-200 hover:border-zinc-300'}`;
+                div.textContent = opt;
+                div.onclick = () => {
+                    container.querySelectorAll('.toggle-card').forEach(c => c.classList.remove('active'));
+                    div.classList.add('active');
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function renderCheckCards(containerId, items) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `check-card border-2 border-transparent bg-white rounded-2xl p-4 flex items-center gap-3 cursor-pointer`;
+                card.innerHTML = `<i class="fas fa-check-circle text-2xl text-zinc-300"></i><span class="font-medium text-zinc-700">${item.label}</span>`;
+                card.onclick = () => {
+                    card.classList.toggle('active');
+                    const icon = card.querySelector('i');
+                    icon.classList.toggle('text-zinc-300');
+                    icon.classList.toggle('text-sky-500');
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function previewFotos(e) {
+            const files = e.target.files;
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    fotosActuales.push(ev.target.result);
+                    renderPhotoPreview();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function renderPhotoPreview() {
+            const grid = document.getElementById('photo-preview-grid');
+            grid.innerHTML = '';
+            fotosActuales.forEach((src, index) => {
+                const div = document.createElement('div');
+                div.className = "relative";
+                div.innerHTML = `
+                    <img src="${src}" class="photo-preview w-full shadow-sm">
+                    <button onclick="eliminarFoto(${index})" class="absolute top-2 right-2 bg-red-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs hover:bg-red-600">✕</button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function eliminarFoto(index) {
+            fotosActuales.splice(index, 1);
+            renderPhotoPreview();
+        }
+
+        function renderListaRegistros() {
+            const lista = document.getElementById('registro-list');
+            lista.innerHTML = '';
+            if (registros.length === 0) {
+                lista.innerHTML = `<div class="text-center py-12 text-zinc-400">No hay registros</div>`;
+                return;
+            }
+            registros.forEach((reg, index) => {
+                const div = document.createElement('div');
+                div.className = `p-5 rounded-2xl border transition-all ${reg.id === registroActualId ? 'border-sky-500 bg-sky-50' : 'border-zinc-200 hover:border-zinc-300'}`;
+                div.innerHTML = `
+                    <div class="flex justify-between">
+                        <div>
+                            <div class="font-semibold">${reg.vehiculo.placas || 'Sin placa'}</div>
+                            <div class="text-sm text-zinc-600">${reg.vehiculo.modelo || 'Sin modelo'}</div>
+                        </div>
+                        <div class="text-right text-xs">
+                            <div class="text-sky-600 font-medium">${reg.cliente}</div>
+                            <div class="text-zinc-500 mt-1">${reg.vehiculo.fecha ? new Date(reg.vehiculo.fecha).toLocaleDateString('es-MX') : ''}</div>
+                        </div>
+                    </div>
+                `;
+                div.onclick = () => cargarRegistro(index);
+                lista.appendChild(div);
+            });
+        }
+
+        function nuevoRegistro() {
+            registroActualId = null;
+            fotosActuales = [];
+            limpiarFormulario();
+            renderListaRegistros();
+            cambiarTab(0);
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('inspeccion-form').reset();
+            document.getElementById('fecha').valueAsDate = new Date();
+            document.getElementById('cliente').value = "";
+            fotosActuales = [];
+            document.getElementById('photo-preview-grid').innerHTML = '';
+
+            renderToggleGroup('nivel-combustible', opcionesCombustible, "LLENO");
+            toggleIATA(false);
+            document.querySelectorAll('.check-card').forEach(card => card.classList.remove('active'));
+            document.querySelectorAll('.check-card i').forEach(i => {
+                i.classList.add('text-zinc-300');
+                i.classList.remove('text-sky-500');
+            });
+        }
+
+        function toggleIATA(si) {
+            const siBtn = document.getElementById('iata-si');
+            const noBtn = document.getElementById('iata-no');
+            if (si) {
+                siBtn.classList.add('border-sky-500','bg-sky-50','text-sky-700');
+                noBtn.classList.remove('border-sky-500','bg-sky-50','text-sky-700');
+            } else {
+                noBtn.classList.add('border-sky-500','bg-sky-50','text-sky-700');
+                siBtn.classList.remove('border-sky-500','bg-sky-50','text-sky-700');
+            }
+        }
+
+        function guardarRegistro() {
+            const data = {
+                id: registroActualId || Date.now().toString(),
+                cliente: document.getElementById('cliente').value || 'Sin cliente',
+                vehiculo: {
+                    placas: document.getElementById('placas').value || null,
+                    modelo: document.getElementById('modelo').value || null,
+                    vin: document.getElementById('vin').value || null,
+                    fecha: document.getElementById('fecha').value || null
+                },
+                generales: {
+                    nivelCombustible: document.querySelector('#nivel-combustible .active')?.textContent || "LLENO",
+                    iata: document.getElementById('iata-si').classList.contains('border-sky-500')
+                },
+                exteriores: {},
+                interiores: {},
+                equipamiento: {},
+                dispositivos: {},
+                observaciones: "", // puedes mover observaciones aquí si quieres
+                recepcion: {
+                    recibe: { nombre: document.getElementById('recibe-nombre').value || null },
+                    entrega: { nombre: document.getElementById('entrega-nombre').value || null },
+                    firma: null
+                },
+                status: "FASE 1",
+                fotografias: fotosActuales
+            };
+
+            // Llenar checks
+            const secciones = [
+                {id: 'exteriores-grid', items: exterioresItems, target: data.exteriores},
+                {id: 'interiores-grid', items: interioresItems, target: data.interiores},
+                {id: 'equipamiento-grid', items: equipamientoItems, target: data.equipamiento},
+                {id: 'dispositivos-grid', items: dispositivosItems, target: data.dispositivos}
+            ];
+
+            secciones.forEach(s => {
+                const cards = document.querySelectorAll(`#${s.id} .check-card`);
+                s.items.forEach(item => {
+                    const card = Array.from(cards).find(c => c.textContent.includes(item.label));
+                    s.target[item.id] = card ? card.classList.contains('active') : false;
+                });
+            });
+
+            data.interiores.sensorCabina = { estado: document.querySelector('#sensor-cabina .active')?.textContent || "POSITIVO" };
+
+            if (registroActualId) {
+                const idx = registros.findIndex(r => r.id === registroActualId);
+                if (idx !== -1) registros[idx] = data;
+            } else {
+                registros.push(data);
+            }
+
+            localStorage.setItem('dhl_inspecciones_v4', JSON.stringify(registros));
+            registroActualId = data.id;
+            renderListaRegistros();
+            alert('✅ Registro guardado con fotos y recepción');
+        }
+
+        function cargarRegistro(index) {
+            const reg = registros[index];
+            if (!reg) return;
+            registroActualId = reg.id;
+            fotosActuales = reg.fotografias || [];
+
+            document.getElementById('placas').value = reg.vehiculo.placas || '';
+            document.getElementById('modelo').value = reg.vehiculo.modelo || '';
+            document.getElementById('vin').value = reg.vehiculo.vin || '';
+            document.getElementById('fecha').value = reg.vehiculo.fecha || '';
+            document.getElementById('recibe-nombre').value = reg.recepcion?.recibe?.nombre || '';
+            document.getElementById('entrega-nombre').value = reg.recepcion?.entrega?.nombre || '';
+
+            renderToggleGroup('nivel-combustible', opcionesCombustible, reg.generales.nivelCombustible);
+            toggleIATA(reg.generales.iata);
+
+            function setChecks(containerId, dataObj, items) {
+                const cards = document.querySelectorAll(`#${containerId} .check-card`);
+                cards.forEach(card => {
+                    const label = card.textContent.trim();
+                    const item = items.find(i => i.label === label);
+                    const active = item && dataObj[item.id] === true;
+                    card.classList.toggle('active', active);
+                    const icon = card.querySelector('i');
+                    icon.classList.toggle('text-sky-500', active);
+                    icon.classList.toggle('text-zinc-300', !active);
+                });
+            }
+
+            setChecks('exteriores-grid', reg.exteriores || {}, exterioresItems);
+            setChecks('interiores-grid', reg.interiores || {}, interioresItems);
+            setChecks('equipamiento-grid', reg.equipamiento || {}, equipamientoItems);
+            setChecks('dispositivos-grid', reg.dispositivos || {}, dispositivosItems);
+
+            renderToggleGroup('sensor-cabina', opcionesSensor, reg.interiores?.sensorCabina?.estado);
+            renderPhotoPreview();
+
+            renderListaRegistros();
+            cambiarTab(0);
+        }
+
+        function borrarRegistroActual() {
+            if (!registroActualId) return alert("Selecciona un registro");
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function confirmarBorrado() {
+            registros = registros.filter(r => r.id !== registroActualId);
+            localStorage.setItem('dhl_inspecciones_v4', JSON.stringify(registros));
+            cerrarModal();
+            registroActualId = null;
+            fotosActuales = [];
+            limpiarFormulario();
+            renderListaRegistros();
+        }
+
+        function cerrarModal() { document.getElementById('modal-confirm').classList.add('hidden'); }
+
+        function cambiarTab(tab) {
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.tab) === tab);
+                btn.classList.toggle('bg-white', parseInt(btn.dataset.tab) === tab);
+                btn.classList.toggle('shadow-sm', parseInt(btn.dataset.tab) === tab);
+            });
+            document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('hidden', i !== tab));
+        }
+
+        // Inicialización
+        window.onload = () => {
+            document.getElementById('fecha').valueAsDate = new Date();
+
+            renderToggleGroup('nivel-combustible', opcionesCombustible, "LLENO");
+            renderCheckCards('exteriores-grid', exterioresItems);
+            renderCheckCards('interiores-grid', interioresItems);
+            renderToggleGroup('sensor-cabina', opcionesSensor, "POSITIVO");
+            renderCheckCards('equipamiento-grid', equipamientoItems);
+            renderCheckCards('dispositivos-grid', dispositivosItems);
+
+            toggleIATA(false);
+            renderListaRegistros();
+            limpiarFormulario();
+            cambiarTab(0);
+        };
+    </script>
+</body>
+</html>
